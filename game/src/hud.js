@@ -102,17 +102,35 @@ export function createHud() {
     ctx.strokeStyle = 'rgba(255, 176, 102, 0.85)';
     ctx.stroke();
     ctx.clip();
-    // Rotating card: cardinals turn under a fixed lubber line at the top.
+    // Fixed bezel ticks.
     for (let i = 0; i < 16; i += 1) {
-      const deg = i * 22.5;
-      const a = ((deg - headingDeg) * Math.PI) / 180;
-      const x = cx + Math.sin(a) * (r - 20);
-      const y = cy - Math.cos(a) * (r - 20);
-      ctx.fillStyle = i % 4 === 0 ? '#ffd9a0' : '#cbbf9f';
-      ctx.font = i % 4 === 0 ? 'bold 14px system-ui, sans-serif' : '11px system-ui, sans-serif';
+      const a = (i * Math.PI) / 8;
+      const inner = r - (i % 4 === 0 ? 9 : 5);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.sin(a) * inner, cy - Math.cos(a) * inner);
+      ctx.lineTo(cx + Math.sin(a) * (r - 3), cy - Math.cos(a) * (r - 3));
+      ctx.lineWidth = i % 4 === 0 ? 2 : 1;
+      ctx.strokeStyle = 'rgba(243, 230, 200, 0.85)';
+      ctx.stroke();
+    }
+    // Rotating card: eight points only, kept clear of the lubber line at
+    // the top and of the HDG readout at the bottom, so the labels never
+    // pile up on each other or on the readout.
+    const points = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    for (let i = 0; i < 8; i += 1) {
+      const deg = i * 45;
+      let a = ((deg - headingDeg) * Math.PI) / 180;
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a <= -Math.PI) a += Math.PI * 2;
+      if (Math.abs(a) < 0.26) continue; // under the lubber line
+      const x = cx + Math.sin(a) * (r - 19);
+      const y = cy - Math.cos(a) * (r - 19);
+      if (y > cy + r * 0.12 && Math.abs(x - cx) < r * 0.62) continue; // behind the readout
+      ctx.fillStyle = i % 2 === 0 ? '#ffd9a0' : '#cbbf9f';
+      ctx.font = i % 2 === 0 ? 'bold 13px system-ui, sans-serif' : '11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(CARDINALS[i], x, y);
+      ctx.fillText(points[i], x, y);
     }
     ctx.beginPath();
     ctx.moveTo(cx - 7, cy - r + 4);

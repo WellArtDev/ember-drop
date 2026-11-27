@@ -68,6 +68,7 @@ export function applyShot(ctx, name) {
   if (name === 'drop') {
     // Water away over Miller Creek: the plume is mid-fall, the ring ahead.
     const zone = FIRE_ZONES[1];
+    ctx.setTime(154);
     placePlane(ctx, {
       x: -180,
       y: terrainHeight(-180, -750) + 165,
@@ -95,6 +96,7 @@ export function applyShot(ctx, name) {
   if (name === 'scoop') {
     // Skimming the lake south-west, spray flying, West Pine's ring ahead.
     const zone = FIRE_ZONES[2];
+    ctx.setTime(96);
     placePlane(ctx, {
       x: -1420,
       y: 3.2,
@@ -114,6 +116,7 @@ export function applyShot(ctx, name) {
   if (name === 'cockpit-dusk') {
     // Dusk in the cockpit, North Ridge glowing ahead, gauges lit.
     const zone = FIRE_ZONES[0];
+    ctx.setTime(187);
     ctx.setTimeOfDay({
       elevation: 0.1,
       azimuth: -2.5,

@@ -43,12 +43,15 @@ export function createCameras(camera) {
       camera.updateProjectionMatrix();
     },
 
-    /** Cockpit view: at the pilot's eyes, looking down the nose. */
+    /** Cockpit view: at the pilot's eyes, looking down the nose. The eye
+     *  sits just ahead of the canopy and above the nose, so the nose reads
+     *  as a low hump at the bottom of the frame instead of a wall, and the
+     *  engine nacelles stay behind the camera. */
     cockpit(plane, planePos) {
       const fwd = forwardOf(plane.heading, plane.pitch);
       const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
       const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
-      camera.position.copy(planePos).addScaledVector(fwd, 1.6).addScaledVector(up, 1.15);
+      camera.position.copy(planePos).addScaledVector(fwd, 3.2).addScaledVector(up, 1.9);
       camera.lookAt(
         planePos.x + fwd.x * 60,
         planePos.y + fwd.y * 60,

@@ -81,7 +81,9 @@ let simAccumulator = 0;
 
 function setView(next) {
   view = next;
-  plane.group.visible = view !== 'cockpit';
+  // The bomber stays visible in cockpit view on purpose: the camera sits
+  // inside the front-face-culled hull, so the nose and the spinning props
+  // read as the cockpit's own airframe instead of the aircraft vanishing.
 }
 
 function setScore(value) {
