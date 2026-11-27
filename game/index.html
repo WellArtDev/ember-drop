@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Ember Drop — aerial firefighting</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #1a1410; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #f3e6c8; }
+  #game, #game canvas { position: fixed; inset: 0; }
+  #game canvas { display: block; }
+
+  .panel {
+    position: fixed; z-index: 5; pointer-events: none;
+    background: rgba(12, 10, 8, 0.62);
+    border: 1px solid rgba(255, 176, 102, 0.45);
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-shadow: 0 0 8px rgba(255, 176, 102, 0.55);
+    backdrop-filter: blur(2px);
+  }
+  .panel .label { font-size: 11px; letter-spacing: 2px; color: #d8b98a; }
+  .panel .value { font-size: 30px; font-weight: 700; line-height: 1.05; color: #ffd9a0; }
+  .panel .unit { font-size: 12px; color: #d8b98a; margin-left: 3px; }
+
+  #hud-left { top: 14px; left: 14px; display: flex; gap: 22px; }
+  #hud-right { top: 14px; right: 14px; display: flex; gap: 22px; text-align: right; }
+  #hud-right .value { font-size: 24px; }
+
+  #hud-message {
+    position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 5;
+    display: none; pointer-events: none; text-align: center;
+    font-size: 21px; font-weight: 600; color: #ffe9c4;
+    text-shadow: 0 0 12px rgba(255, 150, 60, 0.9), 0 2px 4px rgba(0, 0, 0, 0.7);
+    background: rgba(12, 10, 8, 0.45); border-radius: 8px; padding: 6px 18px;
+  }
+  #hud-warning {
+    position: fixed; top: 132px; left: 50%; transform: translateX(-50%); z-index: 5;
+    display: none; pointer-events: none; text-align: center;
+    font-size: 26px; font-weight: 800; letter-spacing: 3px; color: #ff5a2a;
+    text-shadow: 0 0 16px rgba(255, 60, 20, 0.95), 0 2px 4px rgba(0, 0, 0, 0.8);
+  }
+
+  #bars { left: 14px; bottom: 168px; width: 240px; }
+  .bar-row { margin: 6px 0; }
+  .bar-row .label { font-size: 11px; letter-spacing: 2px; color: #d8b98a; }
+  .bar { height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.14); overflow: hidden; margin-top: 3px; }
+  .bar > div { height: 100%; border-radius: 6px; transition: width 0.15s linear; }
+  #fuel-fill { width: 100%; background: linear-gradient(90deg, #ffb066, #ff8a3d); }
+  #fuel-fill.low { background: linear-gradient(90deg, #ff3b1f, #ff6a1a); }
+  #tank-fill { width: 0%; background: linear-gradient(90deg, #5fb7e0, #3f7d9e); }
+  #tank-fill.full { box-shadow: 0 0 10px rgba(120, 200, 240, 0.9); }
+
+  #dashboard {
+    position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5;
+    pointer-events: none; background: rgba(12, 10, 8, 0.66);
+    border: 1px solid rgba(255, 176, 102, 0.45); border-radius: 12px; padding: 4px 10px 0;
+  }
+  #gauges { display: block; width: 720px; height: 140px; }
+
+  #buttons { position: fixed; right: 14px; bottom: 168px; z-index: 6; display: flex; gap: 8px; }
+  #buttons button {
+    pointer-events: auto; cursor: pointer;
+    background: rgba(12, 10, 8, 0.66); color: #ffd9a0;
+    border: 1px solid rgba(255, 176, 102, 0.55); border-radius: 8px;
+    font: 600 13px system-ui, sans-serif; padding: 8px 12px;
+    text-shadow: 0 0 8px rgba(255, 176, 102, 0.5);
+  }
+  #buttons button:hover { background: rgba(60, 35, 12, 0.8); }
+  #hint {
+    position: fixed; right: 14px; bottom: 130px; z-index: 5; pointer-events: none;
+    font-size: 12px; color: rgba(243, 230, 200, 0.75); text-align: right; line-height: 1.6;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  }
+
+  .screen {
+    position: fixed; inset: 0; z-index: 10; display: none;
+    align-items: center; justify-content: center; text-align: center;
+    background: rgba(10, 8, 6, 0.55); cursor: pointer;
+  }
+  .screen.visible { display: flex; }
+  .screen .card { max-width: 640px; padding: 32px 40px; }
+  .screen h1 {
+    margin: 0 0 8px; font-size: 64px; letter-spacing: 6px; color: #ffb066;
+    text-shadow: 0 0 24px rgba(255, 122, 26, 0.8), 0 4px 10px rgba(0, 0, 0, 0.8);
+  }
+  .screen h2 { margin: 0 0 10px; font-size: 34px; color: #ffd9a0; text-shadow: 0 0 16px rgba(255, 150, 60, 0.7); }
+  .screen p { font-size: 17px; line-height: 1.65; color: #f3e6c8; margin: 8px 0; }
+  .screen .keys { font-size: 14px; color: #d8b98a; line-height: 1.9; }
+  .screen .keys b { color: #ffd9a0; }
+  .screen .cta { margin-top: 18px; font-size: 19px; font-weight: 700; color: #ffd9a0; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud-left" class="panel">
+  <div><div class="label">SPEED</div><div class="value"><span id="hud-speed">0</span><span class="unit">kt</span></div></div>
+  <div><div class="label">ALTITUDE</div><div class="value"><span id="hud-alt">0</span><span class="unit">ft</span></div></div>
+  <div><div class="label">HEADING</div><div class="value" style="font-size:24px" id="hud-hdg">000° N</div></div>
+</div>
+
+<div id="hud-right" class="panel">
+  <div><div class="label">SCORE</div><div class="value" id="hud-score">0</div></div>
+  <div><div class="label">FIRES</div><div class="value" id="hud-fires">3 / 3</div></div>
+  <div><div class="label">TIME</div><div class="value" id="hud-time">00:00</div></div>
+</div>
+
+<div id="hud-message"></div>
+<div id="hud-warning"></div>
+
+<div id="bars" class="panel">
+  <div class="bar-row"><div class="label" id="fuel-label">FUEL 100%</div><div class="bar"><div id="fuel-fill"></div></div></div>
+  <div class="bar-row"><div class="label" id="tank-label">TANK 0%</div><div class="bar"><div id="tank-fill"></div></div></div>
+</div>
+
+<div id="dashboard"><canvas id="gauges" width="720" height="140"></canvas></div>
+
+<div id="buttons">
+  <button type="button" data-action="camera">Camera (C)</button>
+  <button type="button" data-action="pause">Pause (P)</button>
+  <button type="button" data-action="mute">Mute (M)</button>
+  <button type="button" data-action="restart">Restart (R)</button>
+</div>
+<div id="hint">W/S throttle · Arrows fly · Space drop water<br>Wheel throttle · Drag mouse to look · C cockpit</div>
+
+<div id="screen-start" class="screen">
+  <div class="card">
+    <h1>EMBER DROP</h1>
+    <p>A water bomber over a burning valley. Scoop from the lake, drop on the
+    fires, and bring her home to the strip.</p>
+    <p class="keys">
+      <b>W / S</b> throttle &nbsp;·&nbsp; <b>Arrow keys</b> pitch &amp; bank<br>
+      <b>Space</b> drop water &nbsp;·&nbsp; <b>C</b> cockpit view &nbsp;·&nbsp; <b>Mouse drag</b> look around<br>
+      <b>Wheel</b> throttle &nbsp;·&nbsp; <b>P</b> pause &nbsp;·&nbsp; <b>M</b> mute &nbsp;·&nbsp; <b>R</b> restart
+    </p>
+    <p>Skim the lake low and fast to fill the tank. One full tank knocks a fire
+    down hard — but fires regrow while they still burn. Put all three out, then
+    land on runway 01 to complete the sortie.</p>
+    <div class="cta">Click anywhere or press any key to fly</div>
+  </div>
+</div>
+
+<div id="screen-pause" class="screen">
+  <div class="card">
+    <h2>Paused</h2>
+    <p>Press <b>P</b> or click to keep flying.</p>
+  </div>
+</div>
+
+<div id="screen-crash" class="screen">
+  <div class="card">
+    <h2>Down in the valley</h2>
+    <p id="crash-reason">Came down too hard</p>
+    <p>Press <b>R</b> or click to fly the sortie again.</p>
+  </div>
+</div>
+
+<div id="screen-complete" class="screen">
+  <div class="card">
+    <h2>Sortie complete</h2>
+    <p>All three fires are out and the bomber is home on the strip. The valley
+    can breathe again.</p>
+    <p id="complete-stats"></p>
+    <p>Press <b>R</b> or click to fly again.</p>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
